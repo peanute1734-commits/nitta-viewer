@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="返済状況">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#08121f">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>返済状況</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#08121f; --card:#0e1c2e; --card2:#14263d; --ink:#d8e3ef; --sub:#8ea5be; --muted:#5d7591; --line:#1d334d;
+  --accent:#3d8bff; --accent-ink:#fff; --accent-soft:#14335c;
+  --ok:#3ecf8e; --ok-bg:#123d2b; --warn:#f5c542; --warn-bg:#3a2f0b;
+  --bad:#ff5d5d; --bad-bg:#3d1717; --info:#8fb6ff; --info-bg:#1d2a3d; --muted-bg:#14263d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--bg)}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 16px}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* 上部：常設の更新バー */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:8px 16px 8px;border-bottom:1px solid var(--line);margin:0 -16px 12px}
+.topline{display:flex;align-items:center;gap:8px}
+.burger{width:40px;height:40px;border:0;background:none;color:var(--ink);font-size:24px;flex:0 0 auto;padding:0}
+.ptitle{font-size:19px;font-weight:700;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:46px;height:46px;flex:0 0 auto;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
+.iconbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:disabled svg{animation:sp .9s linear infinite;opacity:.7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.status{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pill{border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;background:var(--card2);color:var(--sub);white-space:nowrap}
+.title{font-size:19px;font-weight:700;color:var(--ink)}
+.who{font-size:13px;color:var(--sub)}
+/* 左メニュー（ORCAと同じ形） */
+.drawer{position:fixed;top:0;left:0;bottom:0;width:280px;max-width:84vw;background:linear-gradient(180deg,#0c1f38 0%,#0a1727 45%,#08121f 100%);z-index:40;transform:translateX(-100%);transition:transform .2s;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 14px);border-right:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.shade{position:fixed;inset:0;background:#0008;z-index:30;display:none}
+.shade.open{display:block}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 18px 12px}
+.brand svg{width:44px;height:44px;flex:0 0 auto}
+.brand b{font-size:21px;letter-spacing:1px;display:block}
+.brand small{font-size:12px;color:var(--sub)}
+.navstat{padding:0 18px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.navsec{font-size:11px;color:var(--muted);padding:12px 18px 4px}
+.navitem{display:flex;align-items:center;gap:12px;padding:11px 14px;margin:1px 8px;border-radius:10px;color:var(--ink);background:none;border:0;width:calc(100% - 16px);text-align:left;font-size:16px}
+.navitem svg{width:21px;height:21px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.navitem small{display:block;font-size:11px;color:var(--sub);margin-top:2px}
+.navitem[aria-selected="true"]{background:var(--accent-soft);color:#fff}
+.navfoot{margin-top:auto;padding:14px 18px 0;font-size:11px;color:var(--muted);line-height:1.6}
+@media (min-width:900px){.drawer{transform:none}.burger{display:none}.wrap{margin-left:max(296px,calc(50% - 280px + 140px))}.shade{display:none!important}}
+.linkbtn{background:none;border:0;color:var(--accent);font-size:14px;font-weight:600;padding:8px 4px;min-height:40px}
+.refresh{display:flex;align-items:center;gap:10px;margin-top:8px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;min-height:48px}
+.btn:disabled{opacity:.55}
+.btn.wide{width:100%}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.small{font-size:14px;padding:8px 12px;min-height:40px}
+#refreshBtn{flex:0 0 auto}
+.fetchinfo{font-size:14px;line-height:1.45;color:var(--ink)}
+.fetchinfo .sub{color:var(--sub);font-size:13px;display:block}
+.fetchinfo.fail{color:var(--bad);font-weight:600}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+
+.card{background:var(--card);border:0;border-radius:16px;padding:18px;margin-bottom:12px}
+.label{font-size:14px;color:var(--sub);margin-bottom:4px}
+.big{font-size:40px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.big small{font-size:20px;font-weight:600;margin-left:2px}
+.mid{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
+.row:first-of-type{border-top:none}
+.row .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.row small{color:var(--sub);font-size:12px}
+.note{font-size:13px;color:var(--sub);line-height:1.6;margin:6px 0 0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.s-paid{background:var(--ok-bg);color:var(--ok)} .s-paid::before{content:"✓"}
+.s-partial{background:var(--warn-bg);color:var(--warn)} .s-partial::before{content:"△"}
+.s-today{background:var(--warn-bg);color:var(--warn)} .s-today::before{content:"!"}
+.s-overdue{background:var(--bad-bg);color:var(--bad)} .s-overdue::before{content:"×"}
+.s-upcoming{background:var(--info-bg);color:var(--info)} .s-upcoming::before{content:"○"}
+.s-none{background:var(--muted-bg);color:var(--sub)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-right:6px}
+.tag-actual{background:var(--accent);color:var(--accent-ink)}
+.tag-plan{border:1px dashed var(--sub);color:var(--sub)}
+.tag-loan{background:var(--warn-bg);color:var(--warn)}
+.tag-extra{background:var(--ok-bg);color:var(--ok)}
+.banner{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.banner b{font-size:15px}
+.banner.err{background:var(--bad-bg);color:var(--bad)}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.banner.info{background:var(--info-bg);color:var(--info)}
+.mcard{background:var(--card);border:0;border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.mcard.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.mtitle{font-size:18px;font-weight:700}
+.mtitle span{font-size:13px;color:var(--sub);font-weight:500;margin-left:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px;margin-top:6px}
+.kv .k{color:var(--sub)} .kv .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.sec{font-size:15px;font-weight:700;color:var(--sub);margin:18px 2px 8px}
+details{margin-bottom:10px} summary{list-style:none;cursor:pointer} summary::-webkit-details-marker{display:none}
+.sumbtn{display:block;text-align:center;background:var(--muted-bg);border-radius:12px;padding:12px;font-size:15px;font-weight:600;color:var(--sub)}
+details[open] .sumbtn{margin-bottom:10px}
+input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-transform:uppercase}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:14px 0;line-height:1.5}
+.check input{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
+.codebox{font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:2px;background:var(--muted-bg);padding:10px 12px;border-radius:10px;margin:6px 0;user-select:all;-webkit-user-select:all}
+.empty{text-align:center;padding:40px 0;color:var(--sub)}
+.linkbox{display:block;width:100%;height:84px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.4;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none;word-break:break-all}
+.copied{font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ログイン後の上部バー（更新ボタン常設） -->
+  <header class="topbar hidden" id="topbar">
+    <div class="topline">
+      <button class="burger" id="burger" aria-label="メニュー" aria-controls="drawer" aria-expanded="false">☰</button>
+      <h1 class="ptitle" id="ptitle">ホーム</h1>
+      <button class="iconbtn" id="refreshBtn" aria-describedby="fetchinfo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="sr" id="refreshTxt">最新情報に更新</span></button>
+    </div>
+    <div class="status">
+      <span class="pill" id="who"></span>
+      <div class="fetchinfo" id="fetchinfo" role="status" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <h1 class="title" id="plainTitle" style="margin:calc(env(safe-area-inset-top) + 22px) 2px 16px">新田さん 返済状況</h1>
+
+  <!-- 閲覧コード -->
+  <section id="login" class="card hidden">
+    <div class="label">閲覧コード</div>
+    <input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="閲覧コード">
+    <label class="check"><input type="checkbox" id="remember"> <span>この端末で30日間ログインしたままにする<br><small style="color:var(--sub)">金額はこの端末に保存しません。ログイン状態の鍵だけを保存します。</small></span></label>
+    <button class="btn wide" id="loginBtn">表示する</button>
+    <p class="note" id="loginMsg" role="alert" style="font-size:15px;color:var(--bad)"></p>
+  </section>
+
+  <!-- 初期設定 -->
+  <section id="setup" class="card hidden">
+    <div class="mid" style="font-size:20px">初期設定</div>
+    <p class="note" style="font-size:15px;color:var(--ink)">鳥澤さん用（管理者）と新田さん用の閲覧コードを作ります。コードは<b>この画面で1度だけ</b>表示されます。</p>
+    <button class="btn wide" id="setupBtn" style="margin-top:12px">閲覧コードを作る</button>
+    <div id="setupOut"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <div id="banners"></div>
+    <main id="home"></main>
+    <main id="detail" class="hidden"></main>
+    <main id="admin" class="hidden"></main>
+  </div>
+  <p id="loading" class="empty">読み込み中…</p>
+</div>
+
+<div class="shade" id="shade"></div>
+<nav class="drawer" id="drawer" aria-label="メニュー">
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="32" rx="7" fill="#14335c"/><path d="M11 31l8-8 6 5 12-12" stroke="#3d8bff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37" cy="16" r="3" fill="#3ecf8e"/></svg>
+    <div><b>返済状況</b><small>新田さん・閲覧専用</small></div></div>
+  <div class="navstat"><span class="pill" id="who2"></span></div>
+  <div class="navsec">メニュー</div>
+  <button class="navitem" role="tab" aria-selected="true" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>ホーム<small>残高・今月・次回</small></span></button>
+  <button class="navitem" role="tab" aria-selected="false" data-tab="detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>明細<small>毎月の返済と予定</small></span></button>
+  <button class="navitem hidden" role="tab" aria-selected="false" data-tab="admin" id="adminTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>管理<small>リンクの発行・停止</small></span></button>
+  <div class="navfoot"><button class="linkbtn" id="logoutBtn" style="padding:0 0 8px">ログアウト</button><br>金額は管理用のスプレッドシートから毎回読み込みます。この端末には保存しません。</div>
+</nav>
+
+<script>window.NV_API = "https://script.google.com/macros/s/AKfycbzS-_8dCqKg0tUd-jWYOdOOEyCiwyp4AiH6IVY1cN3__NVpeKaWrbM3BkScGv1ZIHTDEg/exec";</script>
+<script>
+(function(){
+  'use strict';
+  var TOKEN_KEY = 'nitta_viewer_session';       // ログイン状態の鍵のみ（「30日」を選んだ時だけ）。金額は保存しない
+  var RESUME_MS = 60 * 1000, INTERVAL_MS = 5 * 60 * 1000, TIMEOUT_MS = 30 * 1000;
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---- 状態（すべてメモリ上）
+  var S = {
+    token: '', exp: 0, label: '', role: '',
+    data: null,            // 最後に成功したデータ（この画面内のメモリだけ）
+    lastOkAt: 0,           // 最後に成功した時刻（端末時計）
+    lastTryAt: 0,          // 最後に取得を始めた時刻（自動取得の間隔はこれで数える）
+    blocked: false,        // シートの問題で表示を止めている
+    lastFp: '',            // 前回の内容の指紋（変更の有無の表示用）
+    seq: 0,                // 発行した取得要求の通し番号
+    inflight: 0,           // 取得中の要求番号（0=なし）
+    failNote: '',          // 直近の失敗
+    linkCode: '',          // 専用リンクで開いた時のコード（メモリのみ。端末には保存しない）
+    relinking: false       // 専用リンクでの再ログイン中
+  };
+
+  // ---- 表示ヘルパ
+  var yen = function(n){ return (n == null || isNaN(n)) ? '—' : Math.round(n).toLocaleString('ja-JP') + '円'; };
+  var yenBig = function(n){ return Math.round(n).toLocaleString('ja-JP') + '<small>円</small>'; };
+  var jdate = function(s){ if(!s) return ''; var p = s.split('-'); return p[0] + '年' + Number(p[1]) + '月' + Number(p[2]) + '日'; };
+  var jym = function(s){ var p = s.split('-'); return p[0] + '年' + Number(p[1]) + '月'; };
+  var jstamp = function(s){ if(!s) return '—'; var d = s.split('T'), p = d[0].split('-'), t = (d[1]||'').split(':');
+    return Number(p[1]) + '月' + Number(p[2]) + '日 ' + Number(t[0]) + '時' + t[1] + '分'; };
+  var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var badge = function(st){ return '<span class="badge s-' + esc(st.code) + '">' + esc(st.label) + '</span>'; };
+  var store = {
+    get: function(){ try { return JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null'); } catch(e){ return null; } },
+    set: function(v){ try { localStorage.setItem(TOKEN_KEY, JSON.stringify(v)); } catch(e){} },
+    del: function(){ try { localStorage.removeItem(TOKEN_KEY); } catch(e){} }
+  };
+  function show(id, on){ $(id).classList.toggle('hidden', !on); }
+
+  function rpc(fn, args, ok, ng){
+    if (window.NV_API) {   // Googleの外に置いた画面：Apps Script の窓口へ POST（コードやトークンはURLに載せない）
+      fetch(window.NV_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), cache: 'no-store', credentials: 'omit', redirect: 'follow' })
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function(j){ if (j && j.__error) ng(new Error(j.__error)); else ok(j); }, function(e){ ng(e); });
+      return;
+    }
+    if (typeof google === 'undefined' || !google.script || !google.script.run) { setTimeout(function(){ ng(new Error('offline')); }, 0); return; }
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(ng);
+    r[fn].apply(r, args);
+  }
+
+  // ================================================================ 画面の切り替え
+  function screen(name){
+    var inApp = name === 'app';
+    show('login', name === 'login'); show('setup', name === 'setup'); show('loading', name === 'loading');
+    show('app', inApp); show('topbar', inApp); show('plainTitle', !inApp); if (!inApp) closeMenu();
+  }
+
+  /** 認証失敗・期限切れ・ログアウト：金額と履歴を画面とメモリから消す */
+  function wipe(message){
+    S.token = ''; S.exp = 0; S.label = ''; S.role = ''; S.data = null; S.lastOkAt = 0; S.lastTryAt = 0; S.lastFp = ''; S.failNote = ''; S.blocked = false;
+    S.seq++; S.inflight = 0;   // 進行中の応答はすべて無視される
+    store.del();
+    $('home').innerHTML = ''; $('detail').innerHTML = ''; $('admin').innerHTML = ''; $('banners').innerHTML = '';
+    $('fetchinfo').textContent = '';
+    $('loginMsg').textContent = message || '';
+    $('code').value = '';
+    screen('login');
+    selectTab('home');
+  }
+
+  // ================================================================ 取得
+  /**
+   * reason: open / resume / interval / manual
+   * - 同時に2つ以上取得しない（取得中は更新ボタンを止め、自動取得も見送る）
+   * - 応答には要求番号を付け、最新の要求以外の応答は捨てる（遅れて届いた古い結果で上書きしない）
+   * - 30秒で応答がなければ失敗扱い（その後に届いた応答は古いものとして捨てる）
+   */
+  function fetchData(reason){
+    if (!S.token) return;
+    if (S.inflight) return;
+    var id = ++S.seq; S.inflight = id; S.lastTryAt = Date.now();
+    renderFetchInfo();
+    var timer = setTimeout(function(){
+      if (S.inflight !== id) return;
+      S.inflight = 0; S.seq++;            // この要求の応答が後から来ても使わない
+      onFailure('応答がありませんでした');
+    }, TIMEOUT_MS);
+    rpc('getLoanData', [S.token], function(res){
+      clearTimeout(timer);
+      if (id !== S.seq) return;            // 古い応答
+      S.inflight = 0;
+      if (!res || res.auth === false) {
+        if (res && res.reason === 'revoked' && S.linkCode) { S.linkCode = ''; show('logoutBtn', true); wipe('このリンクは使えなくなりました。新しいリンクを受け取ってください'); return; }
+        if (!relink()) wipe(res && res.message || 'ログインが必要です');
+        return;
+      }
+      if (res.sessionExp) S.exp = res.sessionExp;
+      if (res.ok) { onSuccess(res); return; }
+      if (res.blocking) { onBlocking(res); return; }
+      onFailure(res.message || '取得できませんでした');
+    }, function(err){
+      clearTimeout(timer);
+      if (id !== S.seq) return;
+      S.inflight = 0;
+      onFailure('通信できませんでした');
+    });
+  }
+
+  function onSuccess(res){
+    var changed = S.lastFp && res.fingerprint !== S.lastFp;
+    var same = S.lastFp && res.fingerprint === S.lastFp;
+    S.data = res; S.lastOkAt = Date.now(); S.lastFp = res.fingerprint; S.failNote = ''; S.blocked = false;
+    S.changeNote = changed ? '内容が更新されました' : (same ? '前回から内容の変更はありません' : '');
+    renderAll();
+  }
+  function onBlocking(res){
+    // シートの構成・数式に問題：金額は出さない（前回値にもフォールバックしない）
+    S.data = null; S.failNote = ''; S.blocked = true; S.lastFp = '';
+    $('banners').innerHTML = '<div class="banner err"><b>表示を止めています</b><br>' + esc(res.blocking) + '管理用シートの確認が必要です。</div>';
+    $('home').innerHTML = ''; $('detail').innerHTML = '';
+    renderFetchInfo();
+  }
+  function onFailure(msg){
+    S.failNote = msg;
+    if (S.blocked) { renderFetchInfo(); return; }
+    renderAll();
+  }
+
+  // ================================================================ 描画
+  function renderFetchInfo(){
+    var el = $('fetchinfo'), btn = $('refreshBtn');
+    btn.disabled = !!S.inflight;
+    $('refreshTxt').textContent = S.inflight ? '更新中…' : '最新情報に更新';
+    el.className = 'fetchinfo';
+    if (S.inflight) { el.innerHTML = '<span class="spin" aria-hidden="true"></span>更新中…'; return; }
+    if (S.blocked && !S.failNote) { el.className = 'fetchinfo fail'; el.textContent = 'シートに問題があるため表示を止めています'; return; }
+    if (S.failNote) {
+      el.className = 'fetchinfo fail';
+      el.innerHTML = S.data ? '更新できませんでした。<span class="sub">以下は' + esc(jstamp(S.data.fetchedAt)) + '取得時点の内容です</span>'
+                            : 'データを取得できませんでした';
+      return;
+    }
+    if (S.data) {
+      el.innerHTML = '最新情報を取得しました<span class="sub">' + esc(jstamp(S.data.fetchedAt)) + '（日本時間）' +
+        (S.changeNote ? '・' + esc(S.changeNote) : '') + '</span>';
+    }
+  }
+
+  function renderAll(){
+    renderFetchInfo();
+    var d = S.data, b = [];
+    if (!d) {
+      $('banners').innerHTML = '<div class="banner err"><b>データを取得できませんでした</b><br>' + esc(S.failNote || '') +
+        '。金額は表示していません。</div><button class="btn wide" id="retryBtn">もう一度読み込む</button>';
+      $('home').innerHTML = ''; $('detail').innerHTML = '';
+      var r = $('retryBtn'); if (r) r.addEventListener('click', function(){ fetchData('manual'); });
+      return;
+    }
+    if (S.failNote) b.push('<div class="banner err"><b>更新できませんでした。</b>以下は' + esc(jstamp(d.fetchedAt)) + '取得時点の内容です。最新ではない可能性があります。</div>');
+    if (d.preview) b.push('<div class="banner info">' + esc(d.preview) + '</div>');
+    if (d.plan === 'recalc') b.push('<div class="banner err"><b>返済計画の再計算が必要です</b><br>期日を過ぎて入金が確認できない月、または不足がある月があります。下の予定完済日などは、従来の計画による参考値です。</div>');
+    if (d.plan === 'arrears') b.push('<div class="banner err"><b>未払いの利息が ' + yen(d.summary.arrears) + ' あります</b><br>元金とは別に管理し、利息はつきません。次の入金から先にこの分へ充当されます。下の完済予定などは、これを反映した試算です。</div>');
+    if (d.plan === 'overflow') b.push('<div class="banner err"><b>完済までの計画が確定していません</b><br>返済表の範囲内で完済しないため、予定完済日・残回数・総支払額は表示していません。</div>');
+    if (d.plan === 'interest') b.push('<div class="banner err"><b>このままでは完済しません</b><br>月々の返済額が利息以下になる月があります。返済条件の見直しが必要です。予定完済日などは表示していません。</div>');
+    if (d.issues && d.issues.length) b.push('<div class="banner warn"><b>シートの集計に確認が必要な点があります</b><br>' + d.issues.map(esc).join('<br>') + '</div>');
+    $('banners').innerHTML = b.join('');
+    $('home').innerHTML = homeHtml(d);
+    $('detail').innerHTML = detailHtml(d);
+  }
+
+  function find(d, no){ for (var i=0;i<d.rows.length;i++) if (d.rows[i].no === no) return d.rows[i]; return null; }
+
+  function homeHtml(d){
+    var s = d.summary, cur = find(d, d.currentNo), nx = find(d, d.nextNo), h = [];
+    var v3 = d.sheetLayout === 'v3';
+    var settled = d.plan === 'ok' || d.plan === 'recalc' || d.plan === 'arrears';
+    var ref = d.plan === 'recalc' ? '（参考値）' : (v3 ? '（未入金・不足は反映済み）' : '');
+    h.push('<section class="card"><div class="label">現在の元金残高</div><div class="big">' + yenBig(s.balance) + '</div>' +
+      (s.arrears > 0 ? '<div class="row" style="margin-top:6px"><span>未払いの利息<br><small>元金とは別・利息はつきません</small></span><span class="v">' + yen(s.arrears) + '</span></div>' : '') +
+      '<p class="note">貸付元金の合計 ' + yen(s.loanPrincipalTotal) + '（開始 ' + yen(s.startPrincipal) + ' ＋ 追加貸付 ' + yen(s.loansTotal) + '）から、返済済みの元金を引いた額です。利息は含みません。</p></section>');
+    if (v3 && s.lastDue && s.lastDue.short) {
+      h.push('<div class="banner err">' + esc(jym(s.lastDue.due)) + '分（期日 ' + esc(jdate(s.lastDue.due)) + '）は、' +
+        (s.lastDue.paid > 0 ? '予定 ' + yen(s.lastDue.planned) + ' に対して ' + yen(s.lastDue.paid) + ' の入金でした。' : '入金が確認できていません。') +
+        '以降の予定に反映しています。</div>');
+    } else if (!v3 && (s.overdueCount || s.shortCount)) {
+      h.push('<div class="banner err">期日を過ぎて' + (s.overdueCount ? '入金が確認できない月が ' + s.overdueCount + ' 件' : '') +
+        (s.overdueCount && s.shortCount ? '、' : '') + (s.shortCount ? '入金が不足している月が ' + s.shortCount + ' 件' : '') + 'あります。</div>');
+    }
+    if (cur) {
+      h.push('<section class="card"><div class="mhead"><div class="label" style="margin:0">今月（' + esc(jym(cur.due)) + '）</div>' + badge(cur.status) + '</div>' +
+        '<div class="row"><span>期日</span><span class="v">' + esc(jdate(cur.due)) + '</span></div>' +
+        '<div class="row"><span>予定額</span><span class="v">' + yen(cur.planned) + '</span></div>' +
+        '<div class="row"><span>実績額</span><span class="v">' + (cur.paid > 0 ? yen(cur.paid) : '入金の記録なし') + '</span></div>' +
+        (cur.paid > 0 ? '<div class="row"><span>入金日</span><span class="v">' + (cur.paidDate ? esc(jdate(cur.paidDate)) : '入金日未確認') + '</span></div>' : '') +
+        (cur.loan > 0 ? '<div class="row"><span>今月の追加貸付</span><span class="v">' + yen(cur.loan) + '</span></div>' : '') + '</section>');
+    }
+    if (nx && (!cur || nx.no !== cur.no)) {
+      h.push('<section class="card"><div class="mhead"><div class="label" style="margin:0">次回の返済</div>' + badge(nx.status) + '</div>' +
+        '<div class="mid">' + esc(jdate(nx.due)) + '</div><div class="row"><span>予定額</span><span class="v">' + yen(nx.planned) + '</span></div></section>');
+    }
+    h.push('<section class="card"><div class="label">これまでの返済（実績）</div><div class="mid">' + yen(s.totalPaid) + '</div>' +
+      '<div class="row"><span>うち元金</span><span class="v">' + yen(s.principalPaid) + '</span></div>' +
+      '<div class="row"><span>うち利息</span><span class="v">' + yen(s.interestPaid) + '</span></div>' +
+      '<div class="row"><span>追加貸付の累計</span><span class="v">' + yen(s.loansTotal) + '</span></div></section>');
+    var plan = '<section class="card"><div class="label">予定どおり返済した場合の試算' + ref + '</div>';
+    if (settled) {
+      plan += '<div class="row"><span>予定完済日</span><span class="v">' + (s.payoffDate ? esc(jdate(s.payoffDate)) : '—') + '</span></div>' +
+        '<div class="row"><span>残り回数</span><span class="v">' + (s.remainingCount != null ? s.remainingCount + '回' : '—') + '</span></div>' +
+        '<div class="row"><span>今後支払う予定額<br><small>利息込み・返済済みを除く</small></span><span class="v">' + yen(s.remainingPlanned) + '</span></div>' +
+        '<div class="row"><span>総支払額<br><small>利息込み・返済済みを含む</small></span><span class="v">' + yen(s.totalPlannedInclPaid) + '</span></div>';
+    } else {
+      plan += '<p style="font-size:16px;font-weight:600;margin:6px 0">計画が確定していないため表示していません</p>';
+    }
+    plan += '<p class="note">年利' + (s.annualRate*100).toFixed(1) + '%・月々' + yen(s.monthly) + '・毎月1日。「年利÷12」で計算した管理用の見込みで、実際の入金・追加貸付で変わります。</p></section>';
+    h.push(plan);
+    return h.join('');
+  }
+
+  function monthCard(r, d){
+    var isActual = r.paid > 0 || r.status.code === 'overdue', mark = r.no === d.currentNo ? '今月' : (r.no === d.nextNo ? '次回' : '');
+    var h = '<article class="mcard' + (mark ? ' hl' : '') + '"><div class="mhead"><div class="mtitle">' + esc(jym(r.due)) + '<span>' + r.no + '回目' + (mark ? '・' + mark : '') + (r.no === d.payoffNo ? '・完済予定' : '') + '</span></div>' + badge(r.status) + '</div>';
+    h += '<div>' + (isActual ? (r.paid > 0 ? '<span class="tag tag-actual">実績</span>' : '<span class="tag tag-loan">入金なし</span>') : '<span class="tag tag-plan">予定</span>') +
+      (r.extra > 0 ? '<span class="tag tag-extra">追加返済</span>' : '') + (r.loan > 0 ? '<span class="tag tag-loan">追加貸付</span>' : '') + '</div><div class="kv">';
+    h += '<span class="k">期日</span><span class="v">' + esc(jdate(r.due)) + '</span>';
+    if (isActual) {
+      if (r.paid > 0) h += '<span class="k">入金日</span><span class="v">' + (r.paidDate ? esc(jdate(r.paidDate)) : '入金日未確認') + '</span>';
+      h += '<span class="k">通常返済</span><span class="v">' + (r.paid > 0 ? yen(r.normal) : '入金なし') + '</span>';
+      if (r.extra > 0) h += '<span class="k">追加返済</span><span class="v">' + yen(r.extra) + '</span>';
+      if (r.paid < r.planned) h += '<span class="k">予定額</span><span class="v">' + yen(r.planned) + '</span>';
+      if (r.arrearsApplied > 0) h += '<span class="k">未払利息に充当</span><span class="v">' + yen(r.arrearsApplied) + '</span>';
+      h += '<span class="k">' + (r.arrearsApplied > 0 ? '当月の利息に充当' : '利息に充当') + '</span><span class="v">' + yen(r.interestApplied) + '</span>';
+      h += '<span class="k">元金に充当</span><span class="v">' + yen(r.principalApplied) + '</span>';
+      h += '<span class="k">返済後の元金残高</span><span class="v">' + yen(r.actualBalance) + '</span>';
+      if (r.arrearsEnd > 0) h += '<span class="k">月末の未払利息</span><span class="v">' + yen(r.arrearsEnd) + '</span>';
+    } else {
+      h += '<span class="k">予定額</span><span class="v">' + yen(r.planned) + '</span>';
+      if (r.planArrearsApplied > 0) h += '<span class="k">うち未払利息（予定）</span><span class="v">' + yen(r.planArrearsApplied) + '</span>';
+      h += '<span class="k">うち利息（予定）</span><span class="v">' + yen(Math.min(r.planInterest, Math.max(0, r.planned - r.planArrearsApplied))) + '</span>';
+      h += '<span class="k">うち元金（予定）</span><span class="v">' + yen(r.planPrincipal) + '</span>';
+      h += '<span class="k">返済後の残高（予定）</span><span class="v">' + yen(r.planBalance) + '</span>';
+    }
+    if (r.loan > 0) h += '<span class="k">追加貸付</span><span class="v">＋' + yen(r.loan) + '</span>';
+    h += '</div>';
+    if (r.loan > 0) h += '<p class="note">追加貸付は翌月の元金に加わります。</p>';
+    return h + '</article>';
+  }
+
+  function detailHtml(d){
+    var focus = d.currentNo || d.nextNo || (d.rows.length ? d.rows[d.rows.length-1].no : 0);
+    var past = d.rows.filter(function(r){ return r.no < focus; });
+    var near = d.rows.filter(function(r){ return r.no >= focus && r.no <= focus + 2; });
+    var later = d.rows.filter(function(r){ return r.no > focus + 2; });
+    var h = '<p class="note" style="margin-bottom:10px"><span class="tag tag-actual">実績</span>入金が記録された月　<span class="tag tag-plan">予定</span>入金の記録がまだない月</p>';
+    if (past.length) h += '<details><summary><span class="sumbtn">これまでの履歴（' + past.length + '件）を表示</span></summary>' + past.map(function(r){ return monthCard(r,d); }).join('') + '</details>';
+    h += '<div class="sec">今月・次回</div>' + near.map(function(r){ return monthCard(r,d); }).join('');
+    if (later.length) h += '<details><summary><span class="sumbtn">この先の予定（' + later.length + '件）を表示</span></summary>' + later.map(function(r){ return monthCard(r,d); }).join('') + '</details>';
+    return h;
+  }
+
+  // ================================================================ 管理（鳥澤さんのみ。権限はサーバーで毎回確認）
+  function loadAdmin(){
+    $('admin').innerHTML = '<p class="empty">読み込み中…</p>';
+    rpc('adminStatus', [S.token], function(res){
+      if (!res || res.auth === false) { wipe(res && res.message); return; }
+      if (!res.ok) { $('admin').innerHTML = '<div class="banner err">' + esc(res.message) + '</div>'; return; }
+      var st = { active: '有効', revoked: '失効中', none: '未発行' };
+      var h = '<div class="sec">閲覧コードの管理</div>';
+      if (res.alert) h += '<div class="banner warn"><b>誤ったコードの入力が多発しています</b><br>' + esc(jstamp(res.alert.at)) + '時点で10分間に' + res.alert.count + '回。必要ならコードを再発行してください。<br><button class="btn small ghost" data-act="clearAlert" style="margin-top:8px">確認した</button></div>';
+      res.users.forEach(function(u){
+        h += '<section class="card"><div class="mhead"><div class="mtitle">' + esc(u.label) + '<span>' + (u.role === 'admin' ? '管理者' : '閲覧のみ') + '</span></div>' +
+          '<span class="badge ' + (u.status === 'active' ? 's-paid' : 's-overdue') + '">' + esc(st[u.status] || u.status) + '</span></div>' +
+          '<div class="row"><span>ログイン中の端末</span><span class="v">' + u.activeSessions + '台</span></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+          '<button class="btn small" data-act="reissue" data-u="' + esc(u.key) + '">コードを再発行</button>' +
+          '<button class="btn small ghost" data-act="logoutAll" data-u="' + esc(u.key) + '">全端末をログアウト</button>' +
+          (u.role !== 'admin' && u.status === 'active' ? '<button class="btn small danger" data-act="revoke" data-u="' + esc(u.key) + '">コードを失効</button>' : '') +
+          '</div><div id="out_' + esc(u.key) + '"></div></section>';
+      });
+      h += '<p class="note">再発行・失効すると、古いコードとその端末のログインは次の取得時（表示中は最長5分以内）に無効になり、画面から金額が消えます。</p>';
+      $('admin').innerHTML = h;
+    }, function(){ $('admin').innerHTML = '<div class="banner err">通信できませんでした</div>'; });
+  }
+
+  $('admin').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var act = b.dataset.act, u = b.dataset.u;
+    var name = u === 'tori' ? '鳥澤さん' : '新田さん';
+    if (act === 'reissue' && !confirm(name + 'のコードを再発行します。古いコードはすぐ使えなくなります。よろしいですか？')) return;
+    if (act === 'revoke' && !confirm(name + 'のコードを失効させます。再発行するまで閲覧できなくなります。よろしいですか？')) return;
+    if (act === 'logoutAll' && !confirm(name + 'の全端末をログアウトさせます。よろしいですか？')) return;
+    b.disabled = true;
+    var fn = { reissue: 'adminReissue', revoke: 'adminRevoke', logoutAll: 'adminLogoutAll', clearAlert: 'adminClearAlert' }[act];
+    rpc(fn, act === 'clearAlert' ? [S.token] : [S.token, u], function(res){
+      if (!res || res.auth === false) { wipe(res && res.message); return; }
+      if (!res.ok) { alert(res.message); b.disabled = false; return; }
+      if (act === 'reissue') {
+        var box = '<div class="banner info" style="margin-top:12px"><b>' + esc(res.label) + 'の専用リンク（この表示は1度きりです）</b>' +
+          '<p style="margin:6px 0">開くだけで見られるリンクです。古いリンクとコードはもう使えません。</p>' +
+          (res.link ? '<textarea class="linkbox" readonly spellcheck="false" aria-label="専用リンク">' + esc(res.link) + '</textarea>' +
+            '<button class="btn small" data-copy="1" style="margin-top:6px">リンクをコピー</button> <span class="copied" role="status"></span>' : '') +
+          '<div style="margin-top:10px;font-size:13px">コード（手入力する場合）</div><div class="codebox">' + esc(res.code) + '</div>' +
+          (res.selfLoggedOut ? 'コピーしたら「閉じる」を押し、新しいリンクを開き直してください。' : 'このリンクを知っている人は誰でも見られます。本人だけに送ってください。') +
+          '<br><button class="btn small" data-close="1" style="margin-top:8px">閉じる</button></div>';
+        $('out_' + u).innerHTML = box;
+        var cp = $('out_' + u).querySelector('[data-copy]');
+        if (cp) cp.addEventListener('click', function(){
+          var ta = $('out_' + u).querySelector('.linkbox'), msg = $('out_' + u).querySelector('.copied');
+          var sel = function(){ ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); };
+          try { navigator.clipboard.writeText(ta.value).then(function(){ msg.textContent = 'コピーしました'; }, function(){ sel(); msg.textContent = '選択しました。コピーしてください'; }); }
+          catch (e) { sel(); msg.textContent = '選択しました。コピーしてください'; }
+        });
+        $('out_' + u).querySelector('[data-close]').addEventListener('click', function(){
+          $('out_' + u).innerHTML = '';
+          if (res.selfLoggedOut) { S.linkCode = ''; wipe('新しいリンクを開き直してください'); } else loadAdmin();
+        });
+        return;
+      }
+      if (res.selfLoggedOut) { wipe('ログアウトしました'); return; }
+      loadAdmin();
+    }, function(){ alert('通信できませんでした'); b.disabled = false; });
+  });
+
+  // ================================================================ タブ
+  var TAB_TITLES = { home: 'ホーム', detail: '明細', admin: '管理' };
+  function openMenu(){ $('drawer').classList.add('open'); $('shade').classList.add('open'); $('burger').setAttribute('aria-expanded', 'true'); }
+  function closeMenu(){ $('drawer').classList.remove('open'); $('shade').classList.remove('open'); $('burger').setAttribute('aria-expanded', 'false'); }
+  $('burger').addEventListener('click', function(){ if ($('drawer').classList.contains('open')) closeMenu(); else openMenu(); });
+  $('shade').addEventListener('click', closeMenu);
+  function selectTab(name){
+    $('ptitle').textContent = TAB_TITLES[name] || 'ホーム';
+    Array.prototype.forEach.call(document.querySelectorAll('.navitem'), function(x){ x.setAttribute('aria-selected', String(x.dataset.tab === name)); });
+    show('home', name === 'home'); show('detail', name === 'detail'); show('admin', name === 'admin');
+    if (name === 'admin') loadAdmin(); else $('admin').innerHTML = '';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.navitem'), function(b){
+    b.addEventListener('click', function(){ selectTab(b.dataset.tab); closeMenu(); window.scrollTo(0,0); });
+  });
+
+  // ================================================================ ログイン・ログアウト
+  function startSession(res, remember){
+    S.token = res.token; S.exp = res.exp; S.label = res.label; S.role = res.role;
+    if (remember) store.set({ token: res.token, exp: res.exp, label: res.label, role: res.role }); else store.del();
+    $('who').textContent = res.label; $('who2').textContent = res.label + ' として表示中';
+    show('adminTab', res.role === 'admin');
+    screen('app');
+    $('home').innerHTML = '<p class="empty">読み込み中…</p>';
+    fetchData('open');
+  }
+
+  $('loginBtn').addEventListener('click', function(){
+    var c = $('code').value.trim();
+    if (!c) { $('loginMsg').textContent = '閲覧コードを入力してください'; return; }
+    $('loginBtn').disabled = true; $('loginMsg').textContent = '';
+    var remember = $('remember').checked;
+    rpc('login', [c, remember], function(res){
+      $('loginBtn').disabled = false; $('code').value = '';
+      if (!res || !res.ok) { $('loginMsg').textContent = (res && res.message) || 'ログインできませんでした'; return; }
+      startSession(res, remember);
+    }, function(){ $('loginBtn').disabled = false; $('loginMsg').textContent = '通信できませんでした。電波の良い所でもう一度お試しください'; });
+  });
+  $('code').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('loginBtn').click(); });
+
+  $('logoutBtn').addEventListener('click', function(){
+    var t = S.token;
+    wipe('ログアウトしました');
+    if (t) rpc('logout', [t], function(){}, function(){});
+  });
+
+  $('refreshBtn').addEventListener('click', function(){ fetchData('manual'); });
+
+  $('setupBtn').addEventListener('click', function(){
+    $('setupBtn').disabled = true;
+    rpc('setupInitial', [], function(res){
+      if (!res || !res.ok) { $('setupOut').innerHTML = '<p class="note" style="color:var(--bad)">' + esc(res && res.message || '失敗しました') + '</p>'; return; }
+      var h = '<div class="banner info" style="margin-top:14px"><b>閲覧コード（この表示は1度きりです。必ず控えてください）</b>';
+      Object.keys(res.codes).forEach(function(k){ h += '<div style="margin-top:8px">' + esc(res.codes[k].label) + '</div><div class="codebox">' + esc(res.codes[k].code) + '</div>'; });
+      h += '新田さんには、URLとコードを別々の方法で伝えてください。<button class="btn wide" id="setupDone" style="margin-top:12px">控えたので進む</button></div>';
+      $('setupOut').innerHTML = h;
+      $('setupDone').addEventListener('click', function(){ $('setupOut').innerHTML = ''; startSession(res, false); });
+    }, function(){ $('setupBtn').disabled = false; $('setupOut').innerHTML = '<p class="note" style="color:var(--bad)">通信できませんでした</p>'; });
+  });
+
+  // ================================================================ 自動取得
+  // 表示中だけ動く。バックグラウンドでは取得しない。
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState !== 'visible' || !S.token) return;
+    checkExpiry();
+    if (S.token && Date.now() - S.lastTryAt >= RESUME_MS) fetchData('resume');
+  });
+  window.addEventListener('pageshow', function(e){
+    if (e.persisted && S.token) { checkExpiry(); if (S.token && Date.now() - S.lastTryAt >= RESUME_MS) fetchData('resume'); }
+  });
+  setInterval(function(){
+    if (document.visibilityState !== 'visible' || !S.token) return;
+    checkExpiry();
+    if (S.token && !S.inflight && Date.now() - S.lastTryAt >= INTERVAL_MS) fetchData('interval');
+  }, 15 * 1000);
+  function checkExpiry(){ if (S.token && S.exp && Date.now() >= S.exp && !relink()) wipe('ログインの有効期限が切れました。もう一度コードを入力してください'); }
+
+  // ================================================================ 専用リンク
+  /** 専用リンクのコードでログイン。失敗したらコード入力画面に戻す */
+  function linkLogin(code){
+    screen('loading');
+    rpc('login', [code, false], function(res){
+      S.relinking = false;
+      if (!res || !res.ok) {
+        S.linkCode = ''; show('logoutBtn', true);
+        wipe((res && res.reason === 'badcode') ? 'このリンクは使えなくなりました。新しいリンクを受け取ってください' : ((res && res.message) || 'ログインできませんでした'));
+        return;
+      }
+      startSession(res, false);
+    }, function(){
+      S.relinking = false;
+      if (S.token) { onFailure('通信できませんでした'); return; }
+      $('loading').textContent = '通信できませんでした。電波の良い所で開き直してください';
+    });
+  }
+  /** ログインが切れた時、専用リンクで開いていれば黙って入り直す（続けて何度もはしない） */
+  function relink(){
+    if (!S.linkCode || S.relinking || Date.now() - (S.relinkAt || 0) < 60 * 1000) return false;
+    S.relinking = true; S.relinkAt = Date.now();
+    S.token = ''; S.exp = 0; S.seq++; S.inflight = 0;
+    linkLogin(S.linkCode);
+    return true;
+  }
+  function linkCodeFrom(hash){
+    var m = /(?:^|&)k=([A-Za-z0-9-]{12,20})(?:&|$)/.exec(String(hash || '').replace(/^#/, ''));
+    return m ? m[1] : '';
+  }
+
+  // ================================================================ 起動
+  function boot(){
+    var saved = store.get();
+    if (saved && saved.token && saved.exp > Date.now()) {
+      startSession(saved, true);
+    } else {
+      store.del();
+      rpc('getBootState', [], function(res){ screen(res && res.setup ? 'setup' : 'login'); }, function(){ screen('login'); });
+    }
+  }
+  var urlApi = (typeof google !== 'undefined' && google.script && google.script.url) ? google.script.url : null;
+  function bootWithHash(hash){
+    var code = linkCodeFrom(hash);
+    if (code) { S.linkCode = code; store.del(); show('logoutBtn', false); linkLogin(code); }
+    else boot();
+  }
+  if (window.NV_API) bootWithHash(location.hash);
+  else if (urlApi) urlApi.getLocation(function(loc){ bootWithHash(loc && loc.hash); });
+  else boot();
+})();
+</script>
+</body>
+</html>
