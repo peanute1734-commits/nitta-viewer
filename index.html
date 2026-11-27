@@ -118,6 +118,29 @@ input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2p
 .check input{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
 .codebox{font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:2px;background:var(--muted-bg);padding:10px 12px;border-radius:10px;margin:6px 0;user-select:all;-webkit-user-select:all}
 .empty{text-align:center;padding:40px 0;color:var(--sub)}
+/* ホームの見出しカード（ORCA風） */
+.hero{background:radial-gradient(120% 140% at 0% 0%,#1b3f73 0%,#11284a 45%,#0e1c2e 100%);border:1px solid #23497d;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#3d8bff33,transparent 70%)}
+.hero .label{color:#b9cdea;letter-spacing:.5px}
+.hero .big{font-size:46px;color:#fff;text-shadow:0 2px 18px #3d8bff40}
+.prog{margin-top:14px}
+.prog .bar{height:10px;border-radius:6px;background:#0a1626;overflow:hidden;box-shadow:inset 0 0 0 1px #23497d}
+.prog .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#3d8bff,#3ecf8e)}
+.prog .cap{display:flex;justify-content:space-between;font-size:12px;color:#b9cdea;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border-radius:14px;padding:12px 14px;min-width:0}
+.kpi .k{font-size:12px;color:var(--sub)}
+.kpi .v{font-size:21px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .s{font-size:12px;color:var(--sub);margin-top:2px}
+.kpi .v.plus{color:var(--ok)} .kpi .v.blue{color:#8fb6ff}
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.gate{text-align:center;padding:26px 18px}
+.gate svg{width:64px;height:64px;margin:0 auto 10px;display:block}
+.gate h2{font-size:19px;margin:0 0 6px}
+.gate p{color:var(--sub);font-size:14px;line-height:1.7;margin:0}
+.textbtn{background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline;margin-top:14px;padding:8px}
 .linkbox{display:block;width:100%;height:84px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.4;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none;word-break:break-all}
 .copied{font-size:13px;font-weight:700}
 </style>
@@ -142,11 +165,20 @@ input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2p
 
   <!-- 閲覧コード -->
   <section id="login" class="card hidden">
+    <div class="gate" id="gate">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="32" rx="7" fill="#14335c"/><path d="M11 31l8-8 6 5 12-12" stroke="#3d8bff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37" cy="16" r="3" fill="#3ecf8e"/></svg>
+      <h2>専用リンクから開いてください</h2>
+      <p>届いたリンクをタップすると、そのまま見られます。<br>ホーム画面に追加しておくと次から楽です。</p>
+      <p class="note" id="loginMsg" role="alert" style="font-size:15px;color:var(--bad);margin-top:10px"></p>
+      <button class="textbtn" id="showCode" type="button">コードで開く</button>
+    </div>
+    <div id="codeForm" class="hidden">
     <div class="label">閲覧コード</div>
     <input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="閲覧コード">
     <label class="check"><input type="checkbox" id="remember"> <span>この端末で30日間ログインしたままにする<br><small style="color:var(--sub)">金額はこの端末に保存しません。ログイン状態の鍵だけを保存します。</small></span></label>
     <button class="btn wide" id="loginBtn">表示する</button>
-    <p class="note" id="loginMsg" role="alert" style="font-size:15px;color:var(--bad)"></p>
+    <p class="note" id="loginMsg2" role="alert" style="font-size:15px;color:var(--bad)"></p>
+    </div>
   </section>
 
   <!-- 初期設定 -->
@@ -356,7 +388,10 @@ input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2p
     var v3 = d.sheetLayout === 'v3';
     var settled = d.plan === 'ok' || d.plan === 'recalc' || d.plan === 'arrears';
     var ref = d.plan === 'recalc' ? '（参考値）' : (v3 ? '（未入金・不足は反映済み）' : '');
-    h.push('<section class="card"><div class="label">現在の元金残高</div><div class="big">' + yenBig(s.balance) + '</div>' +
+    var lent = s.loanPrincipalTotal, pct = lent > 0 ? Math.max(0, Math.min(100, (lent - s.balance) / lent * 100)) : 0;
+    h.push('<section class="card hero"><div class="label">現在の元金残高</div><div class="big">' + yenBig(s.balance) + '</div>' +
+      '<div class="prog" aria-label="返済の進み具合"><div class="bar"><div class="fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<div class="cap"><span>返済済みの元金 ' + yen(lent - s.balance) + '</span><span>' + pct.toFixed(1) + '%</span></div></div>' +
       (s.arrears > 0 ? '<div class="row" style="margin-top:6px"><span>未払いの利息<br><small>元金とは別・利息はつきません</small></span><span class="v">' + yen(s.arrears) + '</span></div>' : '') +
       '<p class="note">貸付元金の合計 ' + yen(s.loanPrincipalTotal) + '（開始 ' + yen(s.startPrincipal) + ' ＋ 追加貸付 ' + yen(s.loansTotal) + '）から、返済済みの元金を引いた額です。利息は含みません。</p></section>');
     if (v3 && s.lastDue && s.lastDue.short) {
@@ -367,6 +402,9 @@ input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2p
       h.push('<div class="banner err">期日を過ぎて' + (s.overdueCount ? '入金が確認できない月が ' + s.overdueCount + ' 件' : '') +
         (s.overdueCount && s.shortCount ? '、' : '') + (s.shortCount ? '入金が不足している月が ' + s.shortCount + ' 件' : '') + 'あります。</div>');
     }
+    h.push(kpiHtml(d, cur, nx, settled));
+    var ch = chartHtml(d, settled);
+    if (ch) h.push(ch);
     if (cur) {
       h.push('<section class="card"><div class="mhead"><div class="label" style="margin:0">今月（' + esc(jym(cur.due)) + '）</div>' + badge(cur.status) + '</div>' +
         '<div class="row"><span>期日</span><span class="v">' + esc(jdate(cur.due)) + '</span></div>' +
@@ -395,6 +433,57 @@ input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2p
     plan += '<p class="note">年利' + (s.annualRate*100).toFixed(1) + '%・月々' + yen(s.monthly) + '・毎月1日。「年利÷12」で計算した管理用の見込みで、実際の入金・追加貸付で変わります。</p></section>';
     h.push(plan);
     return h.join('');
+  }
+
+  function kpiHtml(d, cur, nx, settled){
+    var s = d.summary;
+    var k = function(label, value, sub, cls){ return '<div class="kpi"><div class="k">' + label + '</div><div class="v' + (cls ? ' ' + cls : '') + '">' + value + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; };
+    var md = function(iso){ var p = iso.split('-'); return Number(p[1]) + '/' + Number(p[2]); };
+    var out = '<div class="kpis">';
+    out += nx ? k('次回の返済', esc(md(nx.due)), yen(nx.planned), 'blue') : k('次回の返済', '—', '');
+    out += cur ? k('今月', esc(cur.status.label), cur.paid > 0 ? '入金 ' + yen(cur.paid) : '入金の記録なし', cur.status.code === 'paid' ? 'plus' : '') : k('今月', '—', '');
+    out += k('返済した合計', yen(s.totalPaid), '利息 ' + yen(s.interestPaid) + ' を含む');
+    out += settled && s.payoffDate ? k('完済の見込み', esc(s.payoffDate.slice(0, 4)) + '年' + Number(s.payoffDate.slice(5, 7)) + '月', s.remainingCount != null ? 'あと ' + s.remainingCount + ' 回' : '')
+                                   : k('完済の見込み', '未確定', '計画の見直し待ち');
+    return out + '</div>';
+  }
+
+  /** 元金残高の推移（実績は実線、予定どおりの場合の見込みは点線）。値はシートの各月の残高をそのまま使う */
+  function chartHtml(d, settled){
+    var rows = d.rows || [], s = d.summary;
+    var lastActual = 0;
+    rows.forEach(function(r, i){ if (r.paid > 0 || r.status.code === 'overdue') lastActual = i + 1; });
+    // その月の返済後の元金に、その月の追加貸付を足した額（＝翌月の元金。ホームの「現在の元金残高」と同じ考え方）
+    var act = [];
+    for (var i = 0; i < lastActual; i++) act.push({ i: i + 1, v: rows[i].actualBalance + (rows[i].loan || 0) });
+    if (!act.length) act.push({ i: 1, v: s.balance });
+    var plan = [];
+    if (settled && d.payoffNo) {
+      plan.push(act[act.length - 1]);
+      for (var j = Math.max(lastActual, 1); j < rows.length && rows[j].no <= d.payoffNo; j++) plan.push({ i: j + 1, v: rows[j].planBalance + (rows[j].loan || 0) });
+    }
+    if (act.length < 2 && plan.length < 2) return '';
+    var all = act.concat(plan), minI = act[0].i, maxI = Math.max.apply(null, all.map(function(p){ return p.i; }));
+    if (maxI <= minI) maxI = minI + 1;
+    var maxV = Math.max.apply(null, all.map(function(p){ return p.v; })) || 1;
+    var W = 340, H = 150, L = 8, R = 8, T = 12, B = 24;
+    var x = function(i){ return L + (W - L - R) * (i - minI) / (maxI - minI); }, y = function(v){ return T + (H - T - B) * (1 - v / maxV); };
+    var path = function(pts){ return pts.map(function(p, n){ return (n ? 'L' : 'M') + x(p.i).toFixed(1) + ' ' + y(p.v).toFixed(1); }).join(''); };
+    var area = act.length > 5 ? path(act) + 'L' + x(act[act.length - 1].i).toFixed(1) + ' ' + (H - B) + 'L' + x(minI).toFixed(1) + ' ' + (H - B) + 'Z' : '';
+    var first = rows[0] ? jym(rows[0].due) : '', endRow = plan.length > 1 ? rows[plan[plan.length - 1].i - 1] : rows[Math.max(0, lastActual - 1)];
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="元金残高の推移">' +
+      '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d8bff" stop-opacity=".35"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></linearGradient></defs>' +
+      [0.25, 0.5, 0.75].map(function(f){ var yy = (T + (H - T - B) * f).toFixed(1); return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#1d334d" stroke-width="1"/>'; }).join('') +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#1d334d"/>' +
+      (area ? '<path d="' + area + '" fill="url(#ga)"/>' : '') +
+      (plan.length > 1 ? '<path d="' + path(plan) + '" fill="none" stroke="#8ea5be" stroke-width="2" stroke-dasharray="4 4"/>' : '') +
+      (act.length > 1 ? '<path d="' + path(act) + '" fill="none" stroke="#3d8bff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' : '') +
+      '<circle cx="' + x(act[act.length - 1].i).toFixed(1) + '" cy="' + y(act[act.length - 1].v).toFixed(1) + '" r="5" fill="#3d8bff" stroke="#08121f" stroke-width="2"/>' +
+      '<text x="' + L + '" y="' + (H - 6) + '" fill="#8ea5be" font-size="11">' + esc(first) + '</text>' +
+      (endRow ? '<text x="' + (W - R) + '" y="' + (H - 6) + '" fill="#8ea5be" font-size="11" text-anchor="end">' + esc(jym(endRow.due)) + (plan.length > 1 ? '（完済）' : '') + '</text>' : '') +
+      '</svg>';
+    return '<section class="card chart"><div class="label">元金残高の推移</div>' + svg +
+      '<div class="legend"><span><i style="background:#3d8bff"></i>実績</span>' + (plan.length > 1 ? '<span><i style="background:repeating-linear-gradient(90deg,#8ea5be 0 4px,transparent 4px 8px)"></i>予定どおりの場合</span>' : '') + '</div></section>';
   }
 
   function monthCard(r, d){
@@ -530,15 +619,16 @@ input[type=text],input:not([type]){font:inherit;font-size:20px;letter-spacing:2p
 
   $('loginBtn').addEventListener('click', function(){
     var c = $('code').value.trim();
-    if (!c) { $('loginMsg').textContent = '閲覧コードを入力してください'; return; }
-    $('loginBtn').disabled = true; $('loginMsg').textContent = '';
+    if (!c) { $('loginMsg2').textContent = '閲覧コードを入力してください'; return; }
+    $('loginBtn').disabled = true; $('loginMsg2').textContent = '';
     var remember = $('remember').checked;
     rpc('login', [c, remember], function(res){
       $('loginBtn').disabled = false; $('code').value = '';
-      if (!res || !res.ok) { $('loginMsg').textContent = (res && res.message) || 'ログインできませんでした'; return; }
+      if (!res || !res.ok) { $('loginMsg2').textContent = (res && res.message) || 'ログインできませんでした'; return; }
       startSession(res, remember);
-    }, function(){ $('loginBtn').disabled = false; $('loginMsg').textContent = '通信できませんでした。電波の良い所でもう一度お試しください'; });
+    }, function(){ $('loginBtn').disabled = false; $('loginMsg2').textContent = '通信できませんでした。電波の良い所でもう一度お試しください'; });
   });
+  $('showCode').addEventListener('click', function(){ show('codeForm', true); show('showCode', false); $('code').focus(); });
   $('code').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('loginBtn').click(); });
 
   $('logoutBtn').addEventListener('click', function(){
